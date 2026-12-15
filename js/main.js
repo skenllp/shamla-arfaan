@@ -92,9 +92,13 @@
   if('IntersectionObserver' in window){
     var io = new IntersectionObserver(function(entries){
       entries.forEach(function(e){
-        if(e.isIntersecting){ e.target.classList.add('in-view'); }
+        if(!e.isIntersecting) return;
+        // Tall cards (e.g. the gallery) may never reach a 0.28 ratio, so let
+        // anything taller than the viewport reveal as soon as it shows up.
+        var tall = e.boundingClientRect.height > window.innerHeight * 0.9;
+        if(e.intersectionRatio >= 0.28 || tall){ e.target.classList.add('in-view'); }
       });
-    }, { threshold:0.28 });
+    }, { threshold:[0, 0.28] });
     cards.forEach(function(c){ io.observe(c); });
   } else {
     cards.forEach(function(c){ c.classList.add('in-view'); });
@@ -256,14 +260,14 @@
   if(addToCalendarBtn){
     addToCalendarBtn.addEventListener('click', function(){
       var start = '20261227T100000';
-      var end = '20261227T140000';
+      var end = '20261227T150000';
       var ics = [
         'BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT',
         'SUMMARY:Fathima & Arfaan — Reception',
         'DTSTART;TZID=Asia/Kolkata:' + start,
         'DTEND;TZID=Asia/Kolkata:' + end,
         'LOCATION:Wasava Cliff House, Burnacherry, Kannur, Kerala',
-        'DESCRIPTION:Homecoming Reception of Dr. Fathima Shamla & Muhammed Arfaan',
+        'DESCRIPTION:Homecoming Reception of Fathima Shamla & Muhammed Arfaan',
         'END:VEVENT','END:VCALENDAR'
       ].join('\r\n');
       var blob = new Blob([ics], { type: 'text/calendar' });
@@ -309,5 +313,88 @@
       }
     }
   });
+
+  // ================= GALLERY LIGHTBOX =================
+  var galleryGrid = document.getElementById('galleryGrid');
+  var lightbox = document.getElementById('lightbox');
+  if(galleryGrid && lightbox){
+    var items = Array.prototype.slice.call(galleryGrid.querySelectorAll('.gallery-item'));
+    var sources = items.map(function(btn){ return btn.querySelector('img'); });
+    var lbImage = document.getElementById('lbImage');
+    var lbCounter = document.getElementById('lbCounter');
+    var lbClose = document.getElementById('lbClose');
+    var lbPrev = document.getElementById('lbPrev');
+    var lbNext = document.getElementById('lbNext');
+    var lbIndex = 0;
+    var lastFocused = null;
+
+    function showAt(i){
+      lbIndex = (i + sources.length) % sources.length;
+      var img = sources[lbIndex];
+      lbImage.src = img.getAttribute('src');
+      lbImage.alt = img.getAttribute('alt') || '';
+      lbCounter.textContent = (lbIndex + 1) + ' / ' + sources.length;
+      // preload neighbours
+      [lbIndex + 1, lbIndex - 1].forEach(function(n){
+        var neighbour = sources[(n + sources.length) % sources.length];
+        var pre = new Image();
+        pre.src = neighbour.getAttribute('src');
+      });
+    }
+
+    function openLightbox(i){
+      lastFocused = document.activeElement;
+      showAt(i);
+      lightbox.hidden = false;
+      document.body.classList.add('lb-open');
+      requestAnimationFrame(function(){ lightbox.classList.add('open'); });
+      lbClose.focus();
+    }
+
+    function closeLightbox(){
+      lightbox.classList.remove('open');
+      document.body.classList.remove('lb-open');
+      setTimeout(function(){
+        lightbox.hidden = true;
+        lbImage.removeAttribute('src');
+      }, 320);
+      if(lastFocused && lastFocused.focus){ lastFocused.focus(); }
+    }
+
+    items.forEach(function(btn, i){
+      btn.addEventListener('click', function(){ openLightbox(i); });
+    });
+
+    lbClose.addEventListener('click', closeLightbox);
+    lbPrev.addEventListener('click', function(){ showAt(lbIndex - 1); });
+    lbNext.addEventListener('click', function(){ showAt(lbIndex + 1); });
+
+    lightbox.addEventListener('click', function(e){
+      if(e.target === lightbox){ closeLightbox(); }
+    });
+
+    document.addEventListener('keydown', function(e){
+      if(lightbox.hidden) return;
+      if(e.key === 'Escape'){ closeLightbox(); }
+      else if(e.key === 'ArrowLeft'){ showAt(lbIndex - 1); }
+      else if(e.key === 'ArrowRight'){ showAt(lbIndex + 1); }
+    });
+
+    // swipe
+    var touchX = null, touchY = null;
+    lightbox.addEventListener('touchstart', function(e){
+      touchX = e.changedTouches[0].clientX;
+      touchY = e.changedTouches[0].clientY;
+    }, { passive:true });
+    lightbox.addEventListener('touchend', function(e){
+      if(touchX === null) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      var dy = e.changedTouches[0].clientY - touchY;
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)){
+        showAt(dx < 0 ? lbIndex + 1 : lbIndex - 1);
+      }
+      touchX = touchY = null;
+    }, { passive:true });
+  }
 
 })();
