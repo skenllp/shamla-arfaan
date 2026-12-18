@@ -25,6 +25,77 @@
     setTimeout(function(){
       opening.classList.add('hide');
     }, 1650);
+    // Gentle cinematic drift down from the hero once the opening has faded.
+    startHeroAutoScroll();
+  }
+
+  // ================= HERO AUTO-SCROLL =================
+  // After the opening video finishes and the invitation fades in, the page
+  // drifts slowly down out of the hero on its own. Any touch, scroll, key or
+  // click from the guest hands control straight back to them.
+  var heroScrollRAF = null;
+  var heroScrollTimer = null;
+
+  function stopHeroAutoScroll(){
+    if(heroScrollRAF !== null){ cancelAnimationFrame(heroScrollRAF); heroScrollRAF = null; }
+    if(heroScrollTimer !== null){ clearTimeout(heroScrollTimer); heroScrollTimer = null; }
+    // Hand CSS smooth-scrolling back to the anchor links / the guest.
+    document.documentElement.style.scrollBehavior = '';
+    ['wheel','touchstart','pointerdown','keydown'].forEach(function(evt){
+      window.removeEventListener(evt, stopHeroAutoScroll);
+    });
+  }
+
+  function startHeroAutoScroll(){
+    if(reduceMotion) return;
+
+    heroScrollTimer = setTimeout(function(){
+      heroScrollTimer = null;
+
+      var next = document.getElementById('family');
+      if(!next) return;
+
+      var startY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      // Drift just far enough to carry the eye out of the hero and into the
+      // next section, never past the end of the page.
+      var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      var endY = Math.min(next.offsetTop, maxY);
+      var distance = endY - startY;
+      if(distance < 40) return;
+
+      // Keep the pace steady regardless of how tall the viewport is.
+      var duration = Math.min(10000, Math.max(5000, distance / 0.09));
+      var startTime = null;
+      var expectedY = startY;
+
+      // `html { scroll-behavior: smooth }` would queue its own animation for
+      // every frame we set, so drive the scroll directly while drifting.
+      document.documentElement.style.scrollBehavior = 'auto';
+
+      ['wheel','touchstart','pointerdown','keydown'].forEach(function(evt){
+        window.addEventListener(evt, stopHeroAutoScroll, { passive:true });
+      });
+
+      function easeInOutSine(t){ return -(Math.cos(Math.PI * t) - 1) / 2; }
+
+      function step(now){
+        if(startTime === null){ startTime = now; }
+
+        // If the page moved somewhere we did not put it, the guest is
+        // scrolling themselves — let them.
+        var currentY = window.pageYOffset || document.documentElement.scrollTop || 0;
+        if(Math.abs(currentY - expectedY) > 4){ stopHeroAutoScroll(); return; }
+
+        var t = Math.min(1, (now - startTime) / duration);
+        expectedY = startY + distance * easeInOutSine(t);
+        window.scrollTo(0, expectedY);
+
+        if(t < 1){ heroScrollRAF = requestAnimationFrame(step); }
+        else { stopHeroAutoScroll(); }
+      }
+
+      heroScrollRAF = requestAnimationFrame(step);
+    }, 2400);
   }
 
   // Video stays paused on the poster (first) frame until the guest taps in.
