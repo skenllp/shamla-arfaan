@@ -382,8 +382,8 @@
   }
 
   .card{
-    --ink: var(--ivory);
-    --ink-soft: rgba(251,246,236,0.85);
+    --ink: #ffffff;
+    --ink-soft: #ffffff;
     position:relative;
     width:100%;
     max-width:480px;
@@ -465,6 +465,54 @@
     margin: 0 0 6px;
     line-height: 1.5;
   }
+  #invitation{
+    padding-bottom:13vh;
+  }
+  .scroll-down{
+    position:absolute;
+    left:50%;
+    bottom:clamp(16px, 3.5vh, 32px);
+    transform:translateX(-50%);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    text-decoration:none;
+    color:var(--gold-light);
+    text-shadow:0 2px 8px rgba(0,0,0,0.85);
+    cursor:pointer;
+    z-index:4;
+    transition:color 0.3s ease;
+  }
+  .scroll-down:hover, .scroll-down:focus-visible{
+    color:#ffffff;
+  }
+  .scroll-down-label{
+    font-family:'Cinzel', serif;
+    font-size:0.58rem;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+  }
+  .scroll-down-arrow{
+    width:22px;
+    height:22px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    animation:scrollDownBounce 2.2s ease-in-out infinite;
+  }
+  .scroll-down-arrow svg{
+    width:18px;
+    height:18px;
+  }
+  @keyframes scrollDownBounce{
+    0%, 100%{ transform:translateY(0); opacity:0.75; }
+    50%{ transform:translateY(6px); opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .scroll-down-arrow{ animation:none; }
+  }
+
   #invitation .eyebrow{ margin-bottom:6px; display:block; }
   .call{
     font-family:'EB Garamond', serif;
@@ -840,7 +888,7 @@
     font-family:'Cinzel', serif;
     font-size:0.58rem;
     letter-spacing:0.18em;
-    color:rgba(251,246,236,0.75);
+    color:#ffffff;
   }
   footer a{ color:var(--gold-light); text-decoration:none; border-bottom:1px solid var(--gold-line); }
 
